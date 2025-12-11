@@ -1,0 +1,8 @@
+Name: Ship1, StorageCapacity: 50, ContainersCount: 40, ContainersForLoadOff: 40, ContainersForLoadUp: 10;
+Name: Ship2, StorageCapacity: 50, ContainersCount: 30, ContainersForLoadOff: 30, ContainersForLoadUp: 20;
+Name: Ship3, StorageCapacity: 50, ContainersCount: 20, ContainersForLoadOff: 20, ContainersForLoadUp: 30;
+Name: Ship4, StorageCapacity: 50, ContainersCount: 10, ContainersForLoadOff: 10, ContainersForLoadUp: 40;
+Name: Ship5, StorageCapacity: 50, ContainersCount: 0, ContainersForLoadOff: 0, ContainersForLoadUp: 50;
+Name: Ship6, StorageCapacity: 50, ContainersCount: 40, ContainersForLoadOff: 40, ContainersForLoadUp: 10;
+Name: Ship7, StorageCapacity: 50, ContainersCount: 30, ContainersForLoadOff: 30, ContainersForLoadUp: 20;
+Name: Ship8, StorageCapacity: 50, ContainersCount: 20, ContainersForLoadOff: 20, ContainersForLoadUp: 30;

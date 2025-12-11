@@ -1,22 +1,27 @@
 package com.polyakov.task3.entity;
 
 import com.polyakov.task3.exception.CapacityException;
-import com.polyakov.task3.exception.PortRunOutOfThePiers;
+import com.polyakov.task3.exception.PortRunOutOfThePiersException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+
+import java.util.concurrent.TimeUnit;
 
 public class Ship extends Thread{
   private static final Logger log = LogManager.getLogger();
   private String name;
   private int storageCapacity;
   private int containersCount;
+  private int containersForLoadOff;
+  private int containersForLoadUp;
   private ShipState state;
-  private Port port;
 
-  public Ship(String name, int storageCapacity, int containersCount) {
+  public Ship(String name, int storageCapacity, int containersCount, int containersForLoadOff, int containersForLoadUp) {
     this.name = name;
     this.storageCapacity = storageCapacity;
     this.containersCount = containersCount;
+    this.containersForLoadOff = containersForLoadOff;
+    this.containersForLoadUp = containersForLoadUp;
   }
 
   public String getShipName() {
@@ -30,52 +35,71 @@ public class Ship extends Thread{
   public int getContainersCount() {
     return containersCount;
   }
-  public void loadContainersUp (int containersCount) throws CapacityException{
-    if((this.containersCount + containersCount) <= storageCapacity && port.getContainersCount() >= containersCount){
-      port.loadContainersOff(containersCount);
+  public void setContainersForLoadOff(int containersForLoadOff) {
+    this.containersForLoadOff = containersForLoadOff;
+  }
+
+  public void setContainersForLoadUp(int getContainersForLoadUp) {
+    this.containersForLoadUp = getContainersForLoadUp;
+  }
+  private void loadContainersUp (int containersCount) throws CapacityException{
+    Port port = Port.getInstance();
+    if((this.containersCount + containersCount) <= storageCapacity && port.getContainersCount().get() >= containersCount){
       this.containersCount += containersCount;
-      log.info("{} containers were loaded up on the {}", containersCount, getName());
+      log.info("{} containers were loaded up on the {}", containersCount, getShipName());
+      port.loadContainersOff(containersCount);
     }else {
-      throw new CapacityException("Containers count for loading-up exceeds the capacity of the "+ getName());
+      log.error("{} cannot load up {} containers, cause port has only {} containers", getShipName(),containersCount,port.getContainersCount());
+      throw new CapacityException("Containers count for loading-up exceeds the capacity of the " + getShipName());
     }
   }
-  public void loadContainersOff(int containersCount) throws CapacityException{
-    if(this.containersCount >= containersCount && (port.getContainersCount() + containersCount) <= port.getStorageCapacity()){
-      port.loadContainersUp(containersCount);
+  private void loadContainersOff(int containersCount) throws CapacityException{
+    Port port = Port.getInstance();
+    if(this.containersCount >= containersCount && (port.getContainersCount().get() + containersCount) <= port.getStorageCapacity()){
       this.containersCount -= containersCount;
-      log.info("{} containers were loaded off the {}", containersCount,getName());
+      log.info("{} containers were loaded off the {}", containersCount,getShipName());
+      port.loadContainersUp(containersCount);
     }
     else {
-      throw new CapacityException("Containers count for loading-off exceeds the containers count on the " + getName());
+      log.error("{} cannot load off {} containers, cause port already has {} containers", getShipName(),containersCount,port.getContainersCount());
+      throw new CapacityException("Containers count for loading-off exceeds the containers count on the " + getShipName());
     }
   }
-  public void dock(Port port) throws PortRunOutOfThePiers {
-    if(this.port == null){
-      this.port = port;
-      port.tryDock();
-      state = ShipState.DOCKED;
-      log.info("{} docked to the {}, free piers left: {}",this.getName(),port.getName(), port.getPiers());
-    }else {
-      throw new PortRunOutOfThePiers("Port has no free piers or ship is already docked");
+  private void dock() throws PortRunOutOfThePiersException {
+    Port port = Port.getInstance();
+    try {
+        port.dock();
+        state = ShipState.DOCKED;
+        log.info("{} docked to the {}", getShipName(), port.getName());
+      } catch (InterruptedException e){
+      throw new RuntimeException(e);
     }
   }
-  public void castOff(){
-    if(state == ShipState.DOCKED && this.port != null){
-      log.info("{} casted off the {}",getName(), port.getName());
+  private void castOff(){
+    Port port = Port.getInstance();
+    if(state == ShipState.DOCKED){
+      log.info("{} casted off the {}",getShipName(), port.getName());
       port.castOff();
-      this.port = null;
       state = ShipState.SAILED;
     }else {
-      log.error("{} cannot cast off because it's not docked", getName());
+      log.error("{} cannot cast off because it's not docked", getShipName());
     }
   }
 
   @Override
   public void run() {
-    if(port.tryDock()){
-      state = ShipState.DOCKED;
-      
-    }
+      try {
+        dock();
+        TimeUnit.SECONDS.sleep(10);
+        loadContainersOff(containersForLoadOff);
+        TimeUnit.SECONDS.sleep(10);
+        loadContainersUp(containersForLoadUp);
+        castOff();
+      }catch (PortRunOutOfThePiersException | CapacityException e){
+        e.getMessage();
+      } catch (InterruptedException e) {
+        throw new RuntimeException(e);
+      }
   }
 
   private class Builder{

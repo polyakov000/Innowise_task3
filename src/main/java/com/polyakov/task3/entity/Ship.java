@@ -15,6 +15,7 @@ public class Ship extends Thread{
   private int containersForLoadOff;
   private int containersForLoadUp;
   private ShipState state;
+  private Pier pier;
 
   public Ship(String name, int storageCapacity, int containersCount, int containersForLoadOff, int containersForLoadUp) {
     this.name = name;
@@ -46,7 +47,7 @@ public class Ship extends Thread{
     Port port = Port.getInstance();
     if((this.containersCount + containersCount) <= storageCapacity && port.getContainersCount().get() >= containersCount){
       this.containersCount += containersCount;
-      log.info("{} containers were loaded up on the {}", containersCount, getShipName());
+      log.info("{} loaded up {} containers", getShipName(), containersCount);
       port.loadContainersOff(containersCount);
     }else {
       log.error("{} cannot load up {} containers, cause port has only {} containers", getShipName(),containersCount,port.getContainersCount());
@@ -57,7 +58,7 @@ public class Ship extends Thread{
     Port port = Port.getInstance();
     if(this.containersCount >= containersCount && (port.getContainersCount().get() + containersCount) <= port.getStorageCapacity()){
       this.containersCount -= containersCount;
-      log.info("{} containers were loaded off the {}", containersCount,getShipName());
+      log.info("{} loaded off {} containers", getShipName(), containersCount);
       port.loadContainersUp(containersCount);
     }
     else {
@@ -68,9 +69,9 @@ public class Ship extends Thread{
   private void dock() throws PortRunOutOfThePiersException {
     Port port = Port.getInstance();
     try {
-        port.dock();
+        pier = port.dock();
         state = ShipState.DOCKED;
-        log.info("{} docked to the {}", getShipName(), port.getName());
+        log.info("{} docked to the Pier:{} ", getShipName(), pier.getId());
       } catch (InterruptedException e){
       throw new RuntimeException(e);
     }
@@ -78,8 +79,8 @@ public class Ship extends Thread{
   private void castOff(){
     Port port = Port.getInstance();
     if(state == ShipState.DOCKED){
-      log.info("{} casted off the {}",getShipName(), port.getName());
-      port.castOff();
+      log.info("{} casted off the Pier:{}",getShipName(), pier.getId());
+      port.castOff(pier);
       state = ShipState.SAILED;
     }else {
       log.error("{} cannot cast off because it's not docked", getShipName());
